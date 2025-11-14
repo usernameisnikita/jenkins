@@ -2,36 +2,39 @@ pipeline {
     agent any
 
     stages {
-
         stage('Clone Repo') {
             steps {
-                git branch: 'main',
-                    url: 'https://github.com/usernameisnikita/jenkins'
+                git branch: 'main', url: 'https://github.com/usernameisnikita/jenkins'
             }
         }
 
         stage('Install Python Check') {
             steps {
-                bat """
-                python --version
-                """
+                bat 'python --version'
             }
         }
 
         stage('Create Baseline') {
             steps {
-                bat """
-                python baseline.py
-                """
+                // ensure baseline exists before the one-time run
+                bat 'python baseline.py'
             }
         }
 
-        stage('Run Monitoring Script') {
+        stage('One-time FIM scan (Jenkins)') {
             steps {
-                bat """
-                python fim_daemon.py
-                """
+                // run fim_daemon.py once and exit so Jenkins job completes
+                bat 'python fim_daemon.py --once'
             }
+        }
+    }
+
+    post {
+        success {
+            echo 'Build completed successfully.'
+        }
+        failure {
+            echo 'Build failed.'
         }
     }
 }
